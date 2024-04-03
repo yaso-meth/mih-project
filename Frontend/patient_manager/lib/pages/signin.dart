@@ -5,7 +5,8 @@ import 'package:patient_manager/main.dart';
 import 'package:supabase_auth_ui/supabase_auth_ui.dart';
 
 class SignIn extends StatefulWidget {
-  const SignIn({super.key});
+  final Function()? onTap;
+  const SignIn({super.key, required this.onTap});
 
   @override
   State<SignIn> createState() => _SignInState();
@@ -134,12 +135,13 @@ class _SignInState extends State<SignIn> {
                       width: 6,
                     ),
                     GestureDetector(
-                      onTap: () {},
+                      onTap: widget.onTap,
                       child: const Text(
                         'Register Now',
                         style: TextStyle(
                           fontSize: 18,
                           color: Colors.blueAccent,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
                     )
