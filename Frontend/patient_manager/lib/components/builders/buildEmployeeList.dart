@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:patient_manager/components/inputsAndButtons/mihButton.dart';
 import 'package:patient_manager/components/inputsAndButtons/mihDropdownInput.dart';
 import 'package:patient_manager/components/inputsAndButtons/mihTextInput.dart';
+import 'package:patient_manager/components/popUpMessages/mihDeleteMessage.dart';
 import 'package:patient_manager/components/popUpMessages/mihErrorMessage.dart';
 import 'package:patient_manager/components/popUpMessages/mihLoadingCircle.dart';
 import 'package:patient_manager/components/popUpMessages/mihSuccessMessage.dart';
@@ -69,6 +70,39 @@ class _BuildEmployeeListState extends State<BuildEmployeeList> {
         ),
       );
       String message = "Your employees details have been updated.";
+      successPopUp(message);
+    } else {
+      internetConnectionPopUp();
+    }
+  }
+
+  Future<void> deleteNoteApiCall(int index) async {
+    var response = await http.delete(
+      Uri.parse("$baseAPI/business-user/employees/delete/"),
+      headers: <String, String>{
+        "Content-Type": "application/json; charset=UTF-8"
+      },
+      body: jsonEncode(<String, dynamic>{
+        "business_id": widget.employees[index].business_id,
+        "app_id": widget.employees[index].app_id,
+      }),
+    );
+    //print("Here4");
+    //print(response.statusCode);
+    if (response.statusCode == 200) {
+      Navigator.of(context).pop();
+      Navigator.of(context).pop();
+      Navigator.of(context).pop();
+      Navigator.of(context).pushNamed(
+        '/business-profile/manage',
+        arguments: BusinessArguments(
+          widget.arguments.signedInUser,
+          widget.arguments.businessUser,
+          widget.arguments.business,
+        ),
+      );
+      String message =
+          "The employee has been deleted successfully. This means it will no longer have access to your business profile";
       successPopUp(message);
     } else {
       internetConnectionPopUp();
@@ -204,10 +238,38 @@ class _BuildEmployeeListState extends State<BuildEmployeeList> {
                 ),
               ),
             ),
+            Positioned(
+              top: 5,
+              left: 5,
+              width: 50,
+              height: 50,
+              child: IconButton(
+                onPressed: () {
+                  showDeleteWarning(index);
+                },
+                icon: Icon(
+                  Icons.delete,
+                  color:
+                      MzanziInnovationHub.of(context)!.theme.secondaryColor(),
+                  size: 35,
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
+  }
+
+  void showDeleteWarning(int index) {
+    showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => MIHDeleteMessage(
+            deleteType: "Employee",
+            onTap: () {
+              deleteNoteApiCall(index);
+            }));
   }
 
   @override
