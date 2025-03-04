@@ -135,6 +135,7 @@ class _BuildPatientsListState extends State<BuildPatientAccessList> {
     MIHApiCalls.addAppointmentAPICall(
       widget.arguments.business!.business_id,
       widget.patientAccesses[index].app_id,
+      false,
       dateController.text,
       timeController.text,
       widget.arguments,
