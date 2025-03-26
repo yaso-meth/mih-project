@@ -42,7 +42,7 @@ class _MihPersonalHomeState extends State<MihPersonalHome> {
   final TextEditingController searchController = TextEditingController();
   String packageSearch = "";
   late List<Widget> personalPackages;
-  double packageSize = 100;
+  double packageSize = 200;
 
   List<Widget> setPersonalPackages() {
     List<Widget> temp = [];
@@ -86,7 +86,7 @@ class _MihPersonalHomeState extends State<MihPersonalHome> {
       MzansiCalendarTile(
         arguments: CalendarArguments(
           widget.signedInUser,
-          widget.personalSelected,
+          true,
           widget.business,
           widget.businessUser,
         ),
