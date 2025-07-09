@@ -64,7 +64,7 @@ class _MihPersonalProfilePreviewState extends State<MihPersonalProfilePreview> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              "@${widget.user.username}",
+              widget.user.username,
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
