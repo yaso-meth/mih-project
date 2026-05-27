@@ -63,7 +63,7 @@ class _MihBusinessQrCodeState extends State<MihBusinessQrCode> {
 
   Future<void> saveImage(Uint8List imageBytes) async {
     final String filename =
-        "${business.Name}_QR_Code_${DateTime.now().millisecondsSinceEpoch}.png";
+        "${business.Name}_QR_Code_${DateTime.now().millisecondsSinceEpoch}";
     if (kIsWeb) {
       await FileSaver.instance.saveFile(
         name: filename,
