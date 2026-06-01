@@ -161,12 +161,8 @@ class _MihManageUserProfileLinksWindowState
                       },
                       itemCount: profileProvider.personalLinks.length,
                       onReorder: (oldIndex, newIndex) {
-                        if (oldIndex < newIndex) {
-                          newIndex -= 1;
-                        }
-                        final ProfileLink link =
-                            profileProvider.personalLinks.removeAt(oldIndex);
-                        profileProvider.personalLinks.insert(newIndex, link);
+                        profileProvider.reorderPersonalLinks(
+                            oldIndex: oldIndex, newIndex: newIndex);
                       }),
                 ),
               ),
@@ -174,6 +170,7 @@ class _MihManageUserProfileLinksWindowState
                 onPressed: () async {
                   MihProfileLinksServices.loadingPopUp(context);
                   int newIndex = 1;
+                  bool hasError = false;
                   for (var link in profileProvider.personalLinks) {
                     int statusCode =
                         await MihProfileLinksServices.updateProfileLink(
@@ -187,23 +184,21 @@ class _MihManageUserProfileLinksWindowState
                             newIndex,
                             context);
                     if (statusCode != 200) {
-                      await MihProfileLinksServices.updateProfileLink(
-                          profileProvider,
-                          link.idprofile_links,
-                          link.app_id,
-                          link.business_id,
-                          link.site_name,
-                          link.custom_name,
-                          link.destination,
-                          newIndex,
-                          context);
+                      hasError = true;
+                      break;
                     }
                     newIndex++;
                   }
-                  context.pop();
-                  context.pop();
-                  successPopUp("profile Link Reordered",
-                      "you have successfully reordered your profile links", 0);
+                  if (hasError) {
+                    MihAlertServices().internetConnectionAlert(context);
+                  } else {
+                    context.pop();
+                    context.pop();
+                    successPopUp(
+                        "profile Link Reordered",
+                        "you have successfully reordered your profile links",
+                        0);
+                  }
                 },
                 buttonColor: MihColors.green(),
                 width: 300,
