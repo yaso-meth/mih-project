@@ -1,8 +1,23 @@
-<h1>The MIH Stack</h1>
-Open source stack to build MIH apps
+<h1>The MIH Personal Intelligence Divice</h1>
+Open source stack used to create your own personal intelligence divece. When you set up your MIH DIP used as an anything machine.
+
+It enable you to create a machine that actually works for you with access to your own 
+<ul>
+  <li>personal intelligence agent</li>
+  <li>personal authentications</li>
+  <li>personal api hub</li>
+  <li>personal mih package hub</li>
+  <li>personal Git repository</li>
+  <li>personal storage</li>
+  <li>personal proxy</li>
+  <li>personal S3 storage</li>
+  <li></li>
+
+set up useing docker image.
+</ul>
 <h2>Prerequisite:-</h2>
 <ol>
-  <li>Ubuntu Server OS installed (24.04 tested)</li>
+  <li>Tested with Ubuntu Server OS installed (24.04 tested)</li>
   <li>Docker is Installed.</li>
   <li>Git is Installed.</li>
   <li>Sudo permission granted.</li>
