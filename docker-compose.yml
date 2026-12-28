@@ -2,6 +2,7 @@
 networks:
   mih-network:
     driver: bridge
+
 #============== MIH Containers ====================================================================
 services:
   #============== Cloudflare DDNS ====================================================================
@@ -17,10 +18,11 @@ services:
       - UPDATE_CRON=@every 5m
     networks:
       - mih-network
+
   #============== Nginx Proxy Manager ====================================================================
   mih-nginx:
+    image: jc21/nginx-proxy-manager:latest
     container_name: mih-nginx
-    image: "jc21/nginx-proxy-manager:latest"
     restart: unless-stopped
     ports:
       - "80:80" # Public HTTP
@@ -31,22 +33,21 @@ services:
       - ./mih_nginx/letsencrypt:/etc/letsencrypt
     networks:
       - mih-network
-  #============== FORGEJO ====================================================================
+
+  #============== Forgejo ====================================================================
   mih-forgejo:
-    image: codeberg.org/forgejo/forgejo:11
+    image: codeberg.org/forgejo/forgejo:16
     container_name: mih-forgejo
+    restart: always
     environment:
       - USER_UID=1000
       - USER_GID=1000
-      - TZ=Africa/Johannesburg
+      - TZ=${TZ:-Africa/Johannesburg}
       - FORGEJO__database__DB_TYPE=mysql
       - FORGEJO__database__HOST=mih-forgejo-db:3306
       - FORGEJO__database__NAME=${FORGEJO_SQL_DB}
       - FORGEJO__database__USER=${FORGEJO_SQL_USER}
       - FORGEJO__database__PASSWD=${FORGEJO_SQL_PW}
-    restart: always
-    networks:
-      - mih-network
     volumes:
       - ./mih_git/forgejo:/data
     ports:
@@ -55,6 +56,9 @@ services:
     depends_on:
       mih-forgejo-db:
         condition: service_healthy
+    networks:
+      - mih-network
+
   mih-forgejo-db:
     image: mysql:8.0
     container_name: mih-forgejo-db
@@ -64,21 +68,65 @@ services:
       - MYSQL_USER=${FORGEJO_SQL_USER}
       - MYSQL_PASSWORD=${FORGEJO_SQL_PW}
       - MYSQL_DATABASE=${FORGEJO_SQL_DB}
-    networks:
-      - mih-network
     volumes:
       - ./mih_git/mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "root",
+          "-p${FORGEJO_SQL_ROOT_PW}",
+        ]
       interval: 10s
       timeout: 5s
       retries: 5
-  #============== Super Token Auth ====================================================================
+    networks:
+      - mih-network
+
+  #============== Primary MySQL DB ====================================================================
+  mih-db:
+    platform: linux/amd64
+    image: mysql:5.7
+    container_name: mih-db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${SQL_ROOT_PW}
+      MYSQL_USER: ${SQL_USER}
+      MYSQL_PASSWORD: ${SQL_USER_PW}
+      MYSQL_DATABASE: ${SUPERTOKENS_DB}
+    volumes:
+      - ./mih_db:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "mysqladmin",
+          "ping",
+          "-h",
+          "localhost",
+          "-u",
+          "root",
+          "-p${SQL_ROOT_PW}",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - mih-network
+
+  #============== SuperTokens Auth ====================================================================
   mih-supertokens:
-    container_name: mih-supertokens
     image: supertokens/supertokens-mysql:latest
+    container_name: mih-supertokens
+    restart: unless-stopped
     depends_on:
-      - mih-db
+      mih-db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:3567:3567"
     environment:
@@ -91,19 +139,19 @@ services:
       MYSQL_PORT: 3306
       MYSQL_DATABASE_NAME: ${SUPERTOKENS_DB}
       API_KEYS: ${SUPERTOKENS_API_KEY}
-    networks:
-      - mih-network
-    restart: unless-stopped
     healthcheck:
       test: >
         bash -c 'exec 3<>/dev/tcp/127.0.0.1/3567 && echo -e "GET /hello HTTP/1.1\r\nhost: 127.0.0.1:3567\r\nConnection: close\r\n\r\n" >&3 && cat <&3 | grep "Hello"'
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - mih-network
+
   #============== MIH WordPress ====================================================================
   mih-wordpress:
+    image: wordpress:latest
     container_name: mih-wordpress
-    image: wordpress
     restart: always
     ports:
       - "127.0.0.1:8081:80"
@@ -114,11 +162,15 @@ services:
       WORDPRESS_DB_NAME: ${WP_SQL_DB}
     volumes:
       - ./mih_wp/ui:/var/www/html
+    depends_on:
+      mih-wp-db:
+        condition: service_healthy
     networks:
       - mih-network
+
   mih-wp-db:
-    container_name: mih-wp-db
     image: mariadb:10.11
+    container_name: mih-wp-db
     restart: always
     environment:
       MARIADB_DATABASE: ${WP_SQL_DB}
@@ -127,52 +179,47 @@ services:
       MARIADB_RANDOM_ROOT_PASSWORD: "1"
     volumes:
       - ./mih_wp/database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     networks:
       - mih-network
+
   #============== MIH-UX Flutter ====================================================================
-  mih-ux:
-    container_name: mih-ux
+  mih-app:
+    image: ${REGISTRY_PREFIX}/mih-app:${IMAGE_TAG:-latest}
     build:
-      context: ./mih_ui
+      context: ./mih_app
       shm_size: "2gb"
+    container_name: mih-app
+    restart: unless-stopped
     ports:
       - "127.0.0.1:83:83"
-    networks:
-      - mih-network
     depends_on:
       - mih-api-hub
+    networks:
+      - mih-network
+
   #============== API Hub ====================================================================
   mih-api-hub:
     platform: linux/amd64
+    image: ${REGISTRY_PREFIX}/mih-api-hub:${IMAGE_TAG:-latest}
     build:
       context: ./mih_api_hub
-      target: builder
     container_name: mih-api-hub
+    restart: unless-stopped
     ports:
       - "127.0.0.1:8080:80"
-    volumes:
-      - ./mih_api_hub:/app
-    networks:
-      - mih-network
     depends_on:
-      - mih-db
-  #============== My SQL DB ====================================================================
-  mih-db:
-    platform: linux/amd64
-    image: mysql:5.7
-    container_name: mih-db
-    restart: always
-    environment:
-      MYSQL_ROOT_PASSWORD: ${SQL_ROOT_PW}
-      MYSQL_USER: ${SQL_USER}
-      MYSQL_PASSWORD: ${SQL_USER_PW}
-      MYSQL_DATABASE: ${SUPERTOKENS_DB}
+      mih-db:
+        condition: service_healthy
+      mih-supertokens:
+        condition: service_healthy
     networks:
       - mih-network
-    # ports:
-    #   - "127.0.0.1:3306:3306"
-    volumes:
-      - ./mih_db:/var/lib/mysql
+
   #============== Adminer ====================================================================
   mih-adminer:
     image: adminer:latest
@@ -182,43 +229,51 @@ services:
       ADMINER_DEFAULT_SERVER: mih-db
     ports:
       - "127.0.0.1:8082:8080"
+    depends_on:
+      mih-db:
+        condition: service_healthy
     networks:
       - mih-network
-    depends_on:
-      - mih-db
-  #============== Minio File Storage ====================================================================
+
+  #============== MinIO File Storage ====================================================================
   mih-minio:
     platform: linux/amd64
+    image: minio/minio:latest
     container_name: mih-minio
     hostname: mih-minio
-    image: minio/minio
+    restart: unless-stopped
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"
     volumes:
-      - "./mih_minio:/data"
+      - ./mih_minio:/data
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PW}
+    command: ["server", "/data", "--console-address", ":9001"]
     networks:
       - mih-network
-    command: ["server", "/data", "--console-address", ":9001"]
+
   #============== MIH-Monitor Portainer ====================================================================
   mih-monitor:
-    container_name: mih-monitor
     image: portainer/portainer-ce:lts
+    container_name: mih-monitor
+    restart: unless-stopped
     ports:
       - "127.0.0.1:9444:9443"
     volumes:
       - ./mih_monitor/data:/data
       - /var/run/docker.sock:/var/run/docker.sock
-    restart: unless-stopped
     networks:
       - mih-network
+
   #============== MIH-AI Ollama ====================================================================
   mih-ai:
-    container_name: mih-ai
     image: ollama/ollama:0.30.6
+    container_name: mih-ai
+    restart: always
+    pull_policy: always
+    tty: true
     ports:
       - "127.0.0.1:11434:11434"
     volumes:
@@ -226,24 +281,21 @@ services:
       - ./mih_ai/Modelfile:/root/.ollama/Modelfile
       - ./mih_ai/init-ollama.sh:/root/init-ollama.sh
     entrypoint: ["/bin/bash", "/root/init-ollama.sh"]
-    pull_policy: always
-    tty: true
-    restart: always
     environment:
       - OLLAMA_ORIGINS=*
       - OLLAMA_KEEP_ALIVE=24h
       - OLLAMA_HOST=0.0.0.0
-    networks:
-      - mih-network
-    # === Added section for NVIDIA GPU acceleration ===
     runtime: nvidia
     deploy:
       resources:
         reservations:
           devices:
             - driver: nvidia
-              count: all # or specify a number of GPUs
+              count: all
               capabilities: [gpu]
+    networks:
+      - mih-network
+
   #============== MIH-Legal ====================================================================
   mih-legal:
     image: nginx:alpine
@@ -255,6 +307,7 @@ services:
       - "127.0.0.1:8085:80"
     networks:
       - mih-network
+
   #============== MIH-Flatpak Repository =========================================================
   mih-flatpak:
     image: nginx:alpine
@@ -268,7 +321,8 @@ services:
       - "127.0.0.1:8086:80"
     networks:
       - mih-network
-#============== Firebaase ====================================================================
+
+#============== Firebase Emulator (Optional Local Dev) =============================================
 # firebase:
 #   container_name: MIH-firebase-emulator
 #   build:
@@ -277,13 +331,13 @@ services:
 #     DATA_DIRECTORY: "firebase/data"
 #     FIREBASE_PROJECT: "mzansi-innovation-hub"
 #   ports:
-#     - 8082:8080 # FIRESTORE_PORT
-#     - 5005:5005 # FIRESTORE_WS_PORT
-#     - 4000:4000 # UI_PORT
-#     - 9099:9099 # AUTH_PORT
-#     - 5000:6001 # Hosting
+#     - "127.0.0.1:8089:8080" # FIRESTORE_PORT (moved off 8082 to avoid Adminer conflict)
+#     - "127.0.0.1:5005:5005" # FIRESTORE_WS_PORT
+#     - "127.0.0.1:4000:4000" # UI_PORT
+#     - "127.0.0.1:9099:9099" # AUTH_PORT
+#     - "127.0.0.1:5000:6001" # Hosting
 #   volumes:
 #     - ./Firebase-emulator:/srv/firebase:rw
-#     # - ./cache:/root/.cache/:rw
-#     # - ~/.config/:/root/.config
 #     - ./Firebase-emulator/firebase/data:/srv/firebase/data:rw
+#   networks:
+#     - mih-network

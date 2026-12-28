@@ -1,0 +1,13 @@
+FROM golang:alpine
+
+WORKDIR /app
+
+# Install git (required for go install to fetch remote packages like air)
+RUN apk add --no-cache git
+
+# Install the air live-reloading utility
+RUN go install github.com/air-verse/air@latest
+
+EXPOSE 8080
+
+CMD ["air"]

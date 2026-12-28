@@ -46,6 +46,10 @@ origins = [
     "http://app.mzansi-innovation-hub.co.za",
     "https://api.mzansi-innovation-hub.co.za",
     "https://app.mzansi-innovation-hub.co.za",
+    "http://api.mih.africa",
+    "http://app.mih.africa",
+    "https://api.mih.africa",
+    "https://app.mih.africa",
 ]
 
 init(

@@ -1,0 +1,17 @@
+.dart_tool/
+.build/
+build/
+.pub-cache/
+.git
+.gitignore
+.dart_tool/
+build/
+.fvm/
+repo/
+flatpak/
+android/
+ios/
+linux/
+macos/
+windows/
+*.iml

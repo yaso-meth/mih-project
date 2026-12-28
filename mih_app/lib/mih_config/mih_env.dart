@@ -46,10 +46,14 @@ abstract class AppEnviroment {
         }
       case Enviroment.prod:
         {
-          baseAppUrl = "https://app.mzansi-innovation-hub.co.za";
-          baseApiUrl = "https://api.mzansi-innovation-hub.co.za";
-          baseFileUrl = "https://minio.mzansi-innovation-hub.co.za";
-          baseAiUrl = "https://ai.mzansi-innovation-hub.co.za";
+          // baseAppUrl = "https://app.mzansi-innovation-hub.co.za";
+          // baseApiUrl = "https://api.mzansi-innovation-hub.co.za";
+          // baseFileUrl = "https://minio.mzansi-innovation-hub.co.za";
+          // baseAiUrl = "https://ai.mzansi-innovation-hub.co.za";
+          baseAppUrl = "https://app.mih.africa";
+          baseApiUrl = "https://api.mih.africa";
+          baseFileUrl = "https://minio.mih.africa";
+          baseAiUrl = "https://ai.mih.africa";
           if (kIsWeb) {
             // No banner ads on web, or use a placeholder/specific web ad unit
             bannerAdUnitId = ''; // Or a specific web ad unit ID if you have one
